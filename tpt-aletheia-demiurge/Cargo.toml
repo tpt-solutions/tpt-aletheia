@@ -1,0 +1,13 @@
+[package]
+name = "tpt-aletheia-demiurge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Fabrication compiler for tpt-aletheia: translates verified hypotheses into deterministic hardware directives via a pluggable Hardware Abstraction Layer."
+readme = "README.md"
+repository.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[dependencies]
+tpt-aletheia-core = { workspace = true }

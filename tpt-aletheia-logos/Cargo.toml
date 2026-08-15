@@ -1,0 +1,13 @@
+[package]
+name = "tpt-aletheia-logos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Self-contained, dependently-typed-style formal verification kernel for tpt-aletheia. No external SMT solver; bounded, rule-based proof search."
+readme = "README.md"
+repository.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[dependencies]
+tpt-aletheia-core = { workspace = true }

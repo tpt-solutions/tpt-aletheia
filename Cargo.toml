@@ -1,0 +1,43 @@
+[workspace]
+resolver = "2"
+members = [
+    "tpt-aletheia-core",
+    "tpt-aletheia-episteme",
+    "tpt-aletheia-logos",
+    "tpt-aletheia-nous",
+    "tpt-aletheia-demiurge",
+    "tpt-aletheia-aisthesis",
+    "tpt-aletheia-orchestrator",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["tpt-aletheia contributors"]
+repository = "https://example.local/tpt-aletheia"
+description = "tpt-aletheia — an autonomous, closed-loop epistemic engine for scientific discovery and material synthesis."
+readme = "README.md"
+categories = ["science", "embedded", "no-std", "algorithms", "simulation"]
+keywords = ["aletheia", "epistemic", "closed-loop", "materials", "verification"]
+
+[workspace.dependencies]
+tpt-aletheia-core = { path = "tpt-aletheia-core" }
+tpt-aletheia-episteme = { path = "tpt-aletheia-episteme" }
+tpt-aletheia-logos = { path = "tpt-aletheia-logos" }
+tpt-aletheia-nous = { path = "tpt-aletheia-nous" }
+tpt-aletheia-demiurge = { path = "tpt-aletheia-demiurge" }
+tpt-aletheia-aisthesis = { path = "tpt-aletheia-aisthesis" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+[workspace.lints.clippy]
+dbg-macro = "deny"
+todo = "deny"
+unsafe-code = "deny"
+
+[workspace.lints.rust]
+unsafe-code = "deny"
+

@@ -1,0 +1,22 @@
+[package]
+name = "tpt-aletheia-orchestrator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Orchestration binary and loop driver for tpt-aletheia: episteme → nous → logos → demiurge → aisthesis, closed into a single continuous loop."
+readme = "README.md"
+repository.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[[bin]]
+name = "tpt-aletheia"
+path = "src/main.rs"
+
+[dependencies]
+tpt-aletheia-core = { workspace = true }
+tpt-aletheia-episteme = { workspace = true }
+tpt-aletheia-logos = { workspace = true }
+tpt-aletheia-nous = { workspace = true }
+tpt-aletheia-demiurge = { workspace = true }
+tpt-aletheia-aisthesis = { workspace = true }

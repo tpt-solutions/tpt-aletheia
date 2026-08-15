@@ -1,0 +1,16 @@
+[package]
+name = "tpt-aletheia-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Shared, `#![no_std]`-compatible vocabulary for the tpt-aletheia epistemic loop: hypotheses, proofs, fabrication directives, and lattice types."
+readme = "README.md"
+repository.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]

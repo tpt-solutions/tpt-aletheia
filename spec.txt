@@ -1,0 +1,88 @@
+Design Document: tpt-aletheia
+Project Classification: Autonomous Epistemic Engine & Closed-Loop Scientific Singularity
+Architecture Status: Self-Contained / Internal Monolith
+Primary Language: Rust (#![no_std] compatible for edge-sensor integration, std for orchestration)
+1. Executive Summary
+tpt-aletheia is a fully autonomous, closed-loop scientific discovery and material synthesis engine. It operates without external orchestration, functioning as a complete epistemic lifecycle: it hypothesizes novel physical/material states, formally verifies their mathematical stability, compiles those proofs into physical fabrication instructions, executes the synthesis via integrated hardware controllers, and ingests physical telemetry to calculate the "epistemic error vector." This error vector is then used to rewrite its own internal physics models.
+aletheia does not merely simulate reality; it forces reality to reconcile with its mathematics.
+2. Core Architecture: The Aletheia Loop
+The system is divided into five strictly-typed, internally isolated subsystems that form a continuous, unbroken loop.
+2.1 tpt-aletheia-episteme (The Knowledge Substrate)
+A zero-allocation, event-sourced hypergraph that represents the system's current understanding of physical reality.
+Physical Axioms: The foundational constants and laws currently believed to be true (e.g., thermodynamic limits, material tensile strengths).
+Hypothesis Nodes: Proposed deviations or novel structures (e.g., a new metamaterial lattice).
+Experimental Deltas: The historical record of every physical experiment, the expected mathematical outcome, and the actual measured outcome.
+2.2 tpt-aletheia-nous (The Hypothesis Engine)
+The generative core. Instead of relying on external LLMs, nous utilizes internal symbolic regression, evolutionary topology search, and constrained random-walk algorithms.
+It scans tpt-aletheia-episteme for "epistemic gaps"—areas where mathematical models predict high utility but lack physical instantiation.
+It generates candidate atomic lattices, chemical compositions, or structural geometries designed to exploit these gaps.
+2.3 tpt-aletheia-logos (The Formal Verification Kernel)
+A self-contained, dependently-typed proof checker. aletheia will not attempt to build anything it cannot mathematically guarantee will not catastrophically fail.
+Thermodynamic Verification: Proves that the proposed hypothesis will not violate conservation of energy or result in runaway exothermic reactions.
+Structural Verification: Runs internal finite-element proof-checking to ensure the hypothesis can withstand predicted physical stresses.
+Failure Condition: If logos cannot construct a valid proof within bounded computational time, the hypothesis is discarded, and the error is fed back to nous.
+2.4 tpt-aletheia-demiurge (The Fabrication Compiler)
+The bridge between verified mathematics and physical matter. demiurge translates proven mathematical models into low-level, deterministic hardware instructions.
+Kinematic Compilation: Generates robotic arm trajectories, extrusion paths, and assembly sequences.
+Chemical Synthesis Mapping: Translates molecular structures into precise fluidic pumping schedules, thermal cycling requirements, and valence-bonding instructions.
+Output: Emits a strictly-typed FabricationDirective stream directly to the internal hardware abstraction layer (HAL).
+2.5 tpt-aletheia-aisthesis (Telemetry & Reconciliation)
+The sensory and correction layer. Once demiurge completes fabrication, aisthesis takes over.
+Sensor Ingestion: Polls internal thermocouples, strain gauges, optical sensors, and multimeters at microsecond intervals.
+The Epistemic Error Vector: Calculates the exact mathematical delta between the proven theoretical state (from logos) and the measured physical state (from sensors).
+Axiom Rewriting: If the error vector exceeds a defined epsilon, aisthesis formally updates the Physical Axioms in tpt-aletheia-episteme, effectively teaching the system a new law of physics based on empirical reality.
+3. Data Flow & Lifecycle (A Single Iteration)
+Gap Identification: episteme identifies a need for a material with higher thermal conductivity and lower mass.
+Hypothesis Generation: nous proposes a novel carbon-silicate lattice structure.
+Formal Proof: logos mathematically verifies the lattice's thermodynamic stability. Status: Verified.
+Physical Compilation: demiurge compiles the lattice into 4,000 discrete robotic extrusion and thermal-curing directives.
+Execution: The internal HAL executes the directives. The material is synthesized.
+Sensory Polling: aisthesis measures the thermal conductivity of the new material.
+Reconciliation: The measured conductivity is 4% lower than the mathematical proof predicted.
+Axiom Update: aisthesis calculates the Epistemic Error Vector. It updates episteme, adjusting the internal constant for carbon-silicate thermal resistance. The loop restarts, now operating with a more accurate model of reality.
+4. Key Internal Primitives (Rust API)
+To maintain memory safety and zero-cost abstractions, aletheia relies on the following internal types:
+
+/// Represents a proposed physical structure or law
+pub struct Hypothesis {
+    pub id: Uuid,
+    pub topology: LatticeGraph,
+    pub expected_properties: PhysicalManifest,
+    pub proof_dependency: ProofHash,
+}
+
+/// The mathematical guarantee required before fabrication
+pub enum VerificationStatus {
+    Unproven,
+    Proven(ProofCertificate),
+    Rejected(RejectionReason),
+}
+
+/// A single, atomic instruction for physical reality manipulation
+pub enum FabricationDirective {
+    MoveKinematicAxis { axis: Axis, position_mm: f64, velocity: f64 },
+    ExtrudeMaterial { material_id: MaterialId, volume_ul: f64 },
+    ApplyThermalCycle { target_celsius: f64, duration_ms: u64 },
+    Halt(String),
+}
+
+/// The core reconciliation metric
+pub struct EpistemicErrorVector {
+    pub hypothesis_id: Uuid,
+    pub theoretical_manifest: PhysicalManifest,
+    pub measured_manifest: PhysicalManifest,
+    pub delta: f64,
+}
+
+pub trait ProvablePhysicalLaw {
+    fn verify(&self, boundary_conditions: &BoundaryConditions) -> VerificationStatus;
+    fn update_axiom(&mut self, error_vector: &EpistemicErrorVector);
+}
+
+5. Hardware & Substrate Requirements
+Because aletheia is entirely self-contained, it assumes direct ownership of its physical and computational substrate:
+Compute Substrate: A dedicated, air-gapped Rust runtime managing the epistemic graph and proof kernel. No external network access is required or permitted for core logic.
+Fabrication Substrate: Direct serial/ethernet control over CNC, 3D printing, robotic assembly, and chemical fluidic systems.
+Sensory Substrate: High-frequency, deterministic ADC (Analog-to-Digital Converters) mapped directly into the aisthesis memory space for zero-latency telemetry ingestion.
+6. Conclusion
+By internalizing the prover, the compiler, the fabricator, and the sensor array, tpt-aletheia becomes a true scientific singularity. It requires no human intervention, no external AI APIs, and no third-party orchestration. It simply observes, hypothesizes, proves, builds, measures, and learns—continuously rewriting its own understanding of the physical universe.
