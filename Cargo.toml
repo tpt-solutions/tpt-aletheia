@@ -13,8 +13,8 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-license = "MIT"
-authors = ["tpt-aletheia contributors"]
+license = "MIT OR Apache-2.0"
+authors = ["TPT Solutions"]
 repository = "https://example.local/tpt-aletheia"
 description = "tpt-aletheia — an autonomous, closed-loop epistemic engine for scientific discovery and material synthesis."
 readme = "README.md"

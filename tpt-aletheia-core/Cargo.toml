@@ -6,8 +6,9 @@ license.workspace = true
 description = "Shared, `#![no_std]`-compatible vocabulary for the tpt-aletheia epistemic loop: hypotheses, proofs, fabrication directives, and lattice types."
 readme = "README.md"
 repository.workspace = true
-categories.workspace = true
-keywords.workspace = true
+authors.workspace = true
+categories = ["science", "no-std", "embedded", "data-structures"]
+keywords = ["aletheia", "epistemic", "no-std", "types", "lattice"]
 
 [features]
 default = ["std"]

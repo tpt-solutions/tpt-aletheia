@@ -112,8 +112,22 @@ pub fn run_loop(
                     report.experiments += 1;
                     delta_history.push(ev.delta);
                     proved_this_round = true;
+
+                    let composition = h
+                        .topology
+                        .composition
+                        .iter()
+                        .map(|(e, f)| format!("{}{:.2}", e.label(), f))
+                        .collect::<Vec<_>>()
+                        .join("-");
+                    let (rx, ry, rz) = h.topology.repetitions;
+                    let theory_k = ev.theoretical_manifest.get(PropertyKey::ThermalConductivity).unwrap_or(0.0);
+                    let measured_k = ev.measured_manifest.get(PropertyKey::ThermalConductivity).unwrap_or(0.0);
+                    let theory_mass = ev.theoretical_manifest.get(PropertyKey::Mass).unwrap_or(0.0);
+                    let measured_mass = ev.measured_manifest.get(PropertyKey::Mass).unwrap_or(0.0);
                     println!(
-                        "[loop] iter {iter}: PROVEN + fabricated + measured (delta={:.4})",
+                        "[loop] iter {iter}: PROVEN {composition} ({:?}, {rx}x{ry}x{rz}) — thermal_k: theory={theory_k:.4} measured={measured_k:.4} W/m/K, mass: theory={theory_mass:.4e} measured={measured_mass:.4e} kg (delta={:.4})",
+                        h.topology.kind,
                         ev.delta
                     );
                     break; // one physical synthesis per iteration

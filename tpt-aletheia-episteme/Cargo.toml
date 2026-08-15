@@ -6,8 +6,9 @@ license.workspace = true
 description = "Zero-allocation-hot-path knowledge substrate for tpt-aletheia: an event-sourced hypergraph of physical axioms, hypotheses, and experiments."
 readme = "README.md"
 repository.workspace = true
-categories.workspace = true
-keywords.workspace = true
+authors.workspace = true
+categories = ["science", "data-structures", "algorithms", "no-std"]
+keywords = ["aletheia", "epistemic", "knowledge-graph", "event-sourcing", "hypergraph"]
 
 [features]
 default = ["persistent"]

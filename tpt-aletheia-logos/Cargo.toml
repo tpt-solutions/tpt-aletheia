@@ -6,8 +6,9 @@ license.workspace = true
 description = "Self-contained, dependently-typed-style formal verification kernel for tpt-aletheia. No external SMT solver; bounded, rule-based proof search."
 readme = "README.md"
 repository.workspace = true
-categories.workspace = true
-keywords.workspace = true
+authors.workspace = true
+categories = ["science", "algorithms", "mathematics"]
+keywords = ["aletheia", "verification", "formal-proof", "theorem-proving", "bounded-search"]
 
 [dependencies]
 tpt-aletheia-core = { workspace = true }

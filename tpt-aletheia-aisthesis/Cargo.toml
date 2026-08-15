@@ -6,8 +6,9 @@ license.workspace = true
 description = "Telemetry ingestion and epistemic reconciliation for tpt-aletheia: sensor polling, epistemic error-vector computation, and physics axiom rewriting."
 readme = "README.md"
 repository.workspace = true
-categories.workspace = true
-keywords.workspace = true
+authors.workspace = true
+categories = ["science", "hardware-support", "embedded", "no-std"]
+keywords = ["aletheia", "telemetry", "sensors", "reconciliation", "error-vector"]
 
 [dependencies]
 tpt-aletheia-core = { workspace = true }

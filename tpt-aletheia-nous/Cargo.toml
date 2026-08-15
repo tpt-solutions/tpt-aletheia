@@ -6,8 +6,9 @@ license.workspace = true
 description = "Generative hypothesis engine for tpt-aletheia: symbolic regression, evolutionary topology search, and constrained random-walk over epistemic gaps."
 readme = "README.md"
 repository.workspace = true
-categories.workspace = true
-keywords.workspace = true
+authors.workspace = true
+categories = ["science", "algorithms", "mathematics"]
+keywords = ["aletheia", "hypothesis", "symbolic-regression", "evolutionary", "topology-search"]
 
 [dependencies]
 tpt-aletheia-core = { workspace = true }
