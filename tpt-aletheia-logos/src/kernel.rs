@@ -1,10 +1,11 @@
 //! The bounded proof-search kernel.
 //!
 //! Verification is a small bounded search over candidate geometries: a base
-//! lattice is scaled (supercell size) within a step budget, and each candidate
-//! is checked against the [`rules`]. The first provable candidate yields a
-//! [`ProofCertificate`]; a decisive non-structural rejection short-circuits; an
-//! exhausted budget yields a `BoundedTime` rejection fed back to `nous`.
+//! lattice is scaled (supercell size) and its bond order is escalated within a
+//! step budget, and each candidate is checked against the [`rules`]. The first
+//! provable candidate yields a [`ProofCertificate`] carrying the *accepted*
+//! lattice; a decisive non-structural rejection short-circuits; an exhausted
+//! budget yields a `BoundedTime` rejection fed back to `nous`.
 
 use tpt_aletheia_core::{
     BoundaryConditions, Hypothesis, LatticeGraph, ProofCertificate, RejectionKind, RejectionReason,
@@ -19,6 +20,14 @@ use crate::rules::{
 
 /// Default step budget for the bounded proof search.
 pub const DEFAULT_BUDGET: u32 = 16;
+
+/// Supercell scaling factors tried by the search (capped at 64 per axis).
+const SCALES: [u8; 6] = [1, 2, 3, 4, 6, 8];
+
+/// Bond-order escalation deltas tried per scale. Raising bond order raises tensile
+/// strength (so it can cure a `Structural` rejection), while lowering it reduces
+/// the runaway-exothermic rate.
+const BOND_BOOSTS: [f64; 4] = [0.0, 0.1, 0.2, 0.3];
 
 /// The formal verification kernel.
 #[derive(Clone, Copy, Debug)]
@@ -40,45 +49,47 @@ impl ProofKernel {
     }
 
     /// Verify a hypothesis under the given boundary conditions, returning the
-    /// verification status (proven, rejected, or bounded-time-exhausted).
+    /// verification status. On success the returned certificate carries the exact
+    /// accepted lattice that should be fabricated.
     pub fn verify(&self, h: &Hypothesis, bc: &BoundaryConditions) -> VerificationStatus {
         let ph = hash_hypothesis_bc(h, bc);
         let base = h.topology;
-        let scales: [u8; 6] = [1, 2, 3, 4, 6, 8];
-        let take = (self.step_budget as usize).min(scales.len());
-        let exhausted = take < scales.len();
-        let mut last_structural: Option<RejectionReason> = None;
+        let take = (self.step_budget as usize).max(1);
 
-        for &s in &scales[..take] {
-            let cand = scale_lattice(base, s);
-            match prove(&cand, bc) {
-                Ok(trace) => {
-                    let mut cert = ProofCertificate::new(ph, hash_bc(bc));
-                    for &r in trace.iter() {
-                        if r != 0 {
-                            cert.push_rule(r);
-                        }
-                    }
-                    return VerificationStatus::Proven(cert);
+        let mut last_structural: Option<RejectionReason> = None;
+        let mut attempts = 0usize;
+
+        'search: for &s in &SCALES {
+            for &db in &BOND_BOOSTS {
+                if attempts >= take {
+                    break 'search;
                 }
-                Err(rej) => {
-                    // Only a structural failure can be cured by scaling.
-                    if rej.kind != RejectionKind::Structural {
-                        return VerificationStatus::Rejected(rej);
+                attempts += 1;
+                let cand = candidate_lattice(base, s, db);
+                match prove(&cand, bc) {
+                    Ok(trace) => {
+                        let mut cert = ProofCertificate::new(ph, hash_bc(bc), cand);
+                        for &r in trace.iter() {
+                            if r != 0 {
+                                cert.push_rule(r);
+                            }
+                        }
+                        return VerificationStatus::Proven(cert);
                     }
-                    if last_structural.is_none() {
-                        last_structural = Some(rej);
+                    Err(rej) => {
+                        // Only a structural failure can be cured by escalation.
+                        if rej.kind != RejectionKind::Structural {
+                            return VerificationStatus::Rejected(rej);
+                        }
+                        if last_structural.is_none() {
+                            last_structural = Some(rej);
+                        }
                     }
                 }
             }
         }
 
-        if exhausted && last_structural.is_none() {
-            return VerificationStatus::Rejected(RejectionReason::new(
-                RejectionKind::BoundedTime,
-                "proof search exhausted budget",
-            ));
-        }
+        // Exhausted the budget without a proof.
         match last_structural {
             Some(r) => VerificationStatus::Rejected(r),
             None => VerificationStatus::Rejected(RejectionReason::new(
@@ -100,6 +111,13 @@ fn scale_lattice(g: LatticeGraph, s: u8) -> LatticeGraph {
         ),
         ..g
     }
+}
+
+/// Produce a search candidate: supercell-scaled with an escalated bond order.
+fn candidate_lattice(g: LatticeGraph, scale: u8, bond_boost: f64) -> LatticeGraph {
+    let mut ng = scale_lattice(g, scale);
+    ng.bond_order = (ng.bond_order + bond_boost).clamp(0.05, 0.99);
+    ng
 }
 
 /// Attempt to prove a single candidate. Returns the rule trace on success.

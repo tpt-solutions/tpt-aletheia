@@ -8,7 +8,9 @@ pub mod reconcile;
 pub mod sensor;
 
 pub use reconcile::{error_vector, poll, reconcile, DEFAULT_EPSILON};
-pub use sensor::{Sensor, SensorKind, SimulatedSensor};
+pub use sensor::{
+    AdcSensor, AdcSource, ConstantAdc, Sensor, SensorError, SensorKind, SimulatedSensor,
+};
 
 #[cfg(test)]
 mod tests {

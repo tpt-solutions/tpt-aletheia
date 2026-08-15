@@ -11,12 +11,25 @@ use core::sync::atomic::{AtomicU64, Ordering};
 pub struct Uuid(u128);
 
 impl Uuid {
-    /// The process-unique seed. Stable for a single runtime; collisions across
-    /// restarts are acceptable because persisted entities keep their id.
+    /// The process-unique seed. On `std` platforms it is mixed with the wall-clock
+    /// time so that ids generated in different process runs do not collide with
+    /// persisted entities from a previous run. In a `no_std` build (where the
+    /// substrate is not persisted) a fixed basis keeps ids reproducible within a
+    /// single runtime; uniqueness comes from the monotonic counter.
     fn seed() -> u64 {
-        // A constant base mixed with address entropy would be ideal; we use a
-        // fixed basis so ids are reproducible within a run and unique via counter.
-        0x9E37_79B9_7F4A_7C15
+        #[cfg(feature = "std")]
+        {
+            use std::time::SystemTime;
+            let nanos = SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .map(|d| d.as_nanos() as u64)
+                .unwrap_or(0x9E37_79B9_7F4A_7C15);
+            nanos ^ 0x9E37_79B9_7F4A_7C15
+        }
+        #[cfg(not(feature = "std"))]
+        {
+            0x9E37_79B9_7F4A_7C15
+        }
     }
 
     /// Generate a new unique id.

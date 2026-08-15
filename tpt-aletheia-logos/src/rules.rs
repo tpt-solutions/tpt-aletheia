@@ -20,8 +20,12 @@ pub const R_STRUCTURAL: u16 = 4;
 /// Rule id: melting point above ambient operating temperature.
 pub const R_MELTING: u16 = 5;
 
-/// Hard ceiling on acceptable runaway-exothermic power (arbitrary units).
+/// Hard ceiling on acceptable runaway-exothermic power (W). With a macroscopic
+/// part volume, dense/high-bond-order structures can exceed this and are rejected.
 pub const RUNAWAY_THRESHOLD: f64 = 5.0e4;
+
+/// Coefficient mapping (bond_order × part_mass) to peak exothermic power (W/kg).
+const EXOTHERMIC_COEFF: f64 = 1.0e7;
 
 fn fetch(m: &PhysicalManifest, k: PropertyKey) -> f64 {
     m.get(k).unwrap_or(0.0)
@@ -77,7 +81,7 @@ pub fn check_thermo_exothermic(
     _bc: &BoundaryConditions,
 ) -> Result<(), RejectionReason> {
     let mass = fetch(m, PropertyKey::Mass).max(0.0);
-    let rate = g.bond_order * mass * 1.0e6;
+    let rate = g.bond_order * mass * EXOTHERMIC_COEFF;
     if rate > RUNAWAY_THRESHOLD {
         return Err(RejectionReason::new(
             RejectionKind::Thermodynamic,

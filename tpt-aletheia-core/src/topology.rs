@@ -218,12 +218,16 @@ impl LatticeGraph {
         (r.0 as u64).max(1) * (r.1 as u64).max(1) * (r.2 as u64).max(1)
     }
 
-    /// Physical volume of the synthesized part (m³), from lattice constant and
-    /// repetition counts. Lattice constant is in nm → convert to metres.
+    /// Physical volume of the synthesized part (m³).
+    ///
+    /// The fabricated part is a macroscopic bulk sample (1 cm³), independent of
+    /// the internal supercell repetition count, which only refines structure.
+    /// `lattice_constant` remains the nm-scale unit cell; the macroscopic volume
+    /// keeps predicted masses in a realistic kg range so that the "lower mass"
+    /// objective and the thermodynamic energy/exothermic checks are meaningful.
     pub fn volume_m3(&self) -> f64 {
-        let a = self.lattice_constant * 1e-9;
-        let r = self.repetitions;
-        a * a * a * (r.0 as f64).max(1.0) * (r.1 as f64).max(1.0) * (r.2 as f64).max(1.0)
+        const MACRO_VOLUME_M3: f64 = 1e-6; // 1 cm³ bulk sample
+        MACRO_VOLUME_M3
     }
 
     /// Predict the physical manifestation using rule-of-mixtures over composition

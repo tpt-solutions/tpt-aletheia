@@ -21,3 +21,8 @@ tpt-aletheia-logos = { workspace = true }
 tpt-aletheia-nous = { workspace = true }
 tpt-aletheia-demiurge = { workspace = true }
 tpt-aletheia-aisthesis = { workspace = true }
+clap = { version = "4", features = ["derive"] }
+
+[features]
+persistent = ["tpt-aletheia-episteme/persistent"]
+default = ["persistent"]

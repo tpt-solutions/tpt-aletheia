@@ -95,3 +95,37 @@ Scope decisions baked into this list:
 - [ ] Implement real ADC sensor integration for aisthesis
 - [ ] Harden runtime for air-gapped deployment
 - [ ] Build `#![no_std]` target for edge-sensor integration
+
+## 9. Post-Review Fixes (from code review)
+
+Bugs / correctness:
+- [x] Fix `PropertyBag` overflow: honor documented LRU-overwrite (currently silently drops writes)
+- [x] Fix cross-restart UUID collision: `Uuid::seed()` is constant + counter resets per process, so persisted ids collide (`core/src/id.rs`)
+- [x] Fix dead structural-scaling logic in proof kernel: `R4` (structural) is size-independent, so supercell scaling never cures it; escalate `bond_order` instead (`logos/src/kernel.rs`, `logos/src/rules.rs`)
+- [x] Make `logos` reject some `nous` candidates so the rejection→`nous` feedback loop fires: recalibrated model now triggers rejections for high-bond dense / weak-element candidates (e.g. `--seed 0x2` yields 12 rejections); `nous` is steered by the `last_rejection` bias
+- [x] Fix vacuous mass objective: recalibrated `volume_m3` to a 1 cm³ bulk sample (`core/src/topology.rs`) + realistic `target:mass` (1e-3 kg); "lower mass" is now meaningful and the thermodynamic energy/exothermic checks can bind
+- [x] Fix `apply_corrections` to apply learned corrections to **all** keys incl. `Mass`, so reconciliation truly converges to ~0 (`episteme/src/axiom.rs`)
+- [x] Add test coverage for `SledStore`: persists/replays events and `clear` (`episteme/src/store.rs`)
+- [ ] Resolve remaining: double-counted extrusion volume in `demiurge/src/compiler.rs` (kinematic layers + chemical fill both add `mass*1e6`)
+
+Gaps vs. spec & claims:
+- [x] Wire the persistent `SledStore` into the orchestrator (loop currently uses `in_memory()`, so learning never persists across runs)
+- [ ] Make `no_std` actually buildable for `episteme`/`nous`/`logos`/`demiurge`/`aisthesis` (replace `Vec`/`Box<dyn>`/`String` with fixed-capacity or `heapless`)
+- [x] Emit a structured run report (JSON) + discovered-materials CSV from the orchestrator; structured `tracing` of the loop remains open
+- [ ] Provide a real HAL / ADC sensor skeleton (serial/ethernet/CNC) instead of pure `Err(Unimplemented)`
+
+## 10. Innovation / Adoption Backlog
+
+Usability & automation:
+- [x] Add a `clap` CLI to the orchestrator (iterations / seed / epsilon / persistent path) instead of hardcoded `run_loop(12, seed)`
+- [x] Add per-crate examples & templates (lattice predict, custom HAL, custom sensor, hypothesis generation, persistence replay)
+- [ ] Pin `rust-version` (MSRV) and add `cargo bench` + allocation guard to CI; add Dependabot/renovate
+- [ ] Reconcile README license (dual MIT/Apache-2.0) and remove `example.local` placeholder repository URL
+- [ ] Author a `docs/QUICKSTART.md` and scenario-template packs (TOML/YAML: boundary conditions + targets + element intrinsics)
+
+High-leverage features:
+- [ ] Auditability/reproducibility harness: seed → deterministic event log → `aletheia replay <run>` with exported proof `trace`
+- [x] Discovered-materials report (CSV/JSON): materials found, corrected properties, convergence curves
+- [ ] Live convergence dashboard (TUI/web): epistemic error vector, gap scan, proof accept/reject over time
+- [ ] Dry-run / verify-only mode (hypothesize + verify, no fabrication) for safe CI
+- [ ] Sim-to-real calibration: load sensor ground-truth factors from a real calibration file instead of hardcoded `ground_truth()`

@@ -5,6 +5,7 @@ use crate::hypothesis::ProofHash;
 use crate::id::Uuid;
 use crate::properties::PhysicalManifest;
 use crate::text::FixedString;
+use crate::topology::LatticeGraph;
 
 /// Category of proof failure, used by `nous` to steer subsequent search.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -54,19 +55,23 @@ impl RejectionReason {
 ///
 /// The `trace` is a bounded record of the verification rules applied, enabling
 /// auditability and replay without storing the full proof term.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub struct ProofCertificate {
     pub hash: ProofHash,
     pub boundary_hash: u64,
+    /// The concrete lattice that was actually proven. The orchestrator fabricates
+    /// *this* structure, so the certificate always corresponds to the built artifact.
+    pub accepted: LatticeGraph,
     trace: [u16; 8],
     trace_len: usize,
 }
 
 impl ProofCertificate {
-    pub fn new(hash: ProofHash, boundary_hash: u64) -> Self {
+    pub fn new(hash: ProofHash, boundary_hash: u64, accepted: LatticeGraph) -> Self {
         ProofCertificate {
             hash,
             boundary_hash,
+            accepted,
             trace: [0; 8],
             trace_len: 0,
         }

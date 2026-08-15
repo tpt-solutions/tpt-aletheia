@@ -104,9 +104,9 @@ impl PropertyKey {
 
 /// A fixed-capacity map from [`PropertyKey`] to scalar value.
 ///
-/// Backed by a stack array; no heap allocation. When full, the least-recently
-/// inserted slot is overwritten (acceptable for the bounded property sets used
-/// by the loop).
+/// Backed by a stack array; no heap allocation. When full and the key is absent,
+/// the least-recently inserted slot is overwritten and rotated to the most-recent
+/// position (acceptable for the bounded property sets used by the loop).
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct PropertyBag<const N: usize> {
     keys: [Option<PropertyKey>; N],
@@ -144,15 +144,22 @@ impl<const N: usize> PropertyBag<N> {
         self.keys[..self.len].iter().position(|k| *k == Some(key))
     }
 
-    /// Insert or overwrite a property. Returns `false` if the bag was full and
-    /// the key was not already present.
+    /// Insert or overwrite a property. When full and the key is absent, the
+    /// least-recently inserted slot is overwritten and rotated to the most-recent
+    /// position. Always returns `true`.
     pub fn insert(&mut self, key: PropertyKey, value: f64) -> bool {
         if let Some(i) = self.index_of(key) {
             self.vals[i] = value;
             return true;
         }
         if self.len >= N {
-            return false;
+            // Overwrite the least-recently inserted slot (index 0) and rotate it
+            // to the end so it becomes the most-recent entry.
+            self.keys.copy_within(1..N, 0);
+            self.vals.copy_within(1..N, 0);
+            self.keys[N - 1] = Some(key);
+            self.vals[N - 1] = value;
+            return true;
         }
         self.keys[self.len] = Some(key);
         self.vals[self.len] = value;

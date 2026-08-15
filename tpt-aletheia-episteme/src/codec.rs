@@ -70,6 +70,7 @@ fn put_status(buf: &mut Vec<u8>, s: &VerificationStatus) {
             buf.push(1);
             put_u64(buf, c.hash.0);
             put_u64(buf, c.boundary_hash);
+            put_lattice(buf, &c.accepted);
             buf.push(c.trace().len() as u8);
             for r in c.trace() {
                 put_u16(buf, *r);
@@ -218,8 +219,9 @@ impl<'a> Reader<'a> {
             1 => {
                 let hash = ProofHash(self.u64()?);
                 let boundary_hash = self.u64()?;
+                let accepted = self.lattice()?;
                 let tlen = self.u8()? as usize;
-                let mut cert = ProofCertificate::new(hash, boundary_hash);
+                let mut cert = ProofCertificate::new(hash, boundary_hash, accepted);
                 for _ in 0..tlen {
                     cert.push_rule(self.u16()?);
                 }

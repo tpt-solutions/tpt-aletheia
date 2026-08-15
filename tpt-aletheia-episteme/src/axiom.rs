@@ -121,22 +121,17 @@ impl Default for CorrectionStore {
 }
 
 /// Apply the correction store to a base manifest, scaling each property by the
-/// geometric mean of its composition's element correction factors.
+/// geometric mean of its composition's element correction factors. Corrections
+/// are applied to every property key that carries one (so e.g. mass corrections
+/// learned by `aisthesis` are actually folded back into predictions).
 pub fn apply_corrections(
     base: &PhysicalManifest,
     composition: &tpt_aletheia_core::Composition,
     corrections: &CorrectionStore,
 ) -> PhysicalManifest {
-    use PropertyKey::*;
     let mut out = *base;
     let total = composition.total().max(1e-6);
-    for key in [
-        ThermalConductivity,
-        Density,
-        TensileStrength,
-        MeltingPoint,
-        ElectricalConductivity,
-    ] {
+    for key in PropertyKey::all() {
         let mut log_sum = 0.0;
         let mut any = false;
         for (e, f) in composition.iter() {

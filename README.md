@@ -96,6 +96,31 @@ enables an embedded `sled` event-log store; disable it for an in-memory substrat
 
 ---
 
+### CLI & examples
+
+The orchestrator binary accepts tunable flags (no recompile needed):
+
+```bash
+cargo run -p tpt-aletheia-orchestrator -- \
+  --iterations 20 --seed 0xCAFE --epsilon 0.005 \
+  --persistent ./aletheia_store      # optional: persist learned corrections
+```
+
+Run the per-crate examples to learn the extension points:
+
+```bash
+cargo run -p tpt-aletheia-core --example lattice_predict
+cargo run -p tpt-aletheia-nous --example generate
+cargo run -p tpt-aletheia-demiurge --example custom_hal
+cargo run -p tpt-aletheia-aisthesis --example custom_sensor
+cargo run -p tpt-aletheia-episteme --example persist -- ./aletheia_store
+```
+
+These demonstrate the main extension points: defining candidate lattices
+(`core`), steering the hypothesis engine (`nous`), implementing a custom
+Hardware Abstraction Layer (`demiurge`), and implementing a custom sensor
+(`aisthesis`).
+
 ## Design principles
 
 - **No external dependencies for intelligence.** No LLM calls, no SMT solver, no network.
@@ -118,6 +143,7 @@ sensor integration, air-gapped hardening, and a `#![no_std]` edge-sensor target.
 
 ## License
 
-Licensed under the MIT License. See individual crate manifests for details.
+Licensed under either of MIT or Apache-2.0 at your option. See individual crate
+manifests for details.
 
 Maintained by the *tpt-aletheia contributors*.

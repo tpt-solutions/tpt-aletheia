@@ -172,3 +172,84 @@ mod sled_store {
 
 #[cfg(feature = "persistent")]
 pub use sled_store::SledStore;
+
+#[cfg(all(test, feature = "persistent"))]
+mod sled_tests {
+    use super::*;
+    use crate::event::Event;
+    use crate::graph::Hypergraph;
+    use tpt_aletheia_core::{Element, PropertyKey};
+
+    fn temp_path(tag: &str) -> std::path::PathBuf {
+        let mut p = std::env::temp_dir();
+        p.push(format!(
+            "aletheia_test_{}_{}_{}",
+            tag,
+            std::process::id(),
+            tag.len()
+        ));
+        p
+    }
+
+    #[test]
+    fn sled_persists_and_replays_events() {
+        let path = temp_path("replay");
+        let _ = std::fs::remove_dir_all(&path);
+        {
+            let mut store = SledStore::open(path.to_str().unwrap()).unwrap();
+            store
+                .append(&Event::CorrectionSet {
+                    element: Element::Copper,
+                    key: PropertyKey::ThermalConductivity,
+                    factor: 0.95,
+                })
+                .unwrap();
+            store
+                .append(&Event::CorrectionSet {
+                    element: Element::Iron,
+                    key: PropertyKey::TensileStrength,
+                    factor: 2.0,
+                })
+                .unwrap();
+            assert_eq!(store.len(), 2);
+        }
+        // Reopen: events must survive and replay into identical live state.
+        {
+            let store = SledStore::open(path.to_str().unwrap()).unwrap();
+            assert_eq!(store.len(), 2);
+            let mut g = Hypergraph::new();
+            for (_, ev) in store.iter() {
+                g.apply(&ev);
+            }
+            assert_eq!(
+                g.corrections
+                    .get(Element::Copper, PropertyKey::ThermalConductivity),
+                0.95
+            );
+            assert_eq!(
+                g.corrections
+                    .get(Element::Iron, PropertyKey::TensileStrength),
+                2.0
+            );
+        }
+        let _ = std::fs::remove_dir_all(&path);
+    }
+
+    #[test]
+    fn sled_clear_empties_log() {
+        let path = temp_path("clear");
+        let _ = std::fs::remove_dir_all(&path);
+        let mut store = SledStore::open(path.to_str().unwrap()).unwrap();
+        store
+            .append(&Event::CorrectionSet {
+                element: Element::Carbon,
+                key: PropertyKey::Density,
+                factor: 1.1,
+            })
+            .unwrap();
+        assert_eq!(store.len(), 1);
+        store.clear().unwrap();
+        assert_eq!(store.len(), 0);
+        let _ = std::fs::remove_dir_all(&path);
+    }
+}

@@ -1,6 +1,6 @@
 //! Hardware Abstraction Layer: trait plus simulated and stub-real backends.
 
-use tpt_aletheia_core::FabricationDirective;
+use tpt_aletheia_core::{Axis, FabricationDirective};
 
 /// Errors surfaced by a HAL backend.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -129,18 +129,153 @@ impl Hal for SimulatedHal {
     }
 }
 
-/// Stub for the real (CNC / robotic / fluidic) HAL backend.
+/// A byte transport for fabricated command frames (serial / ethernet / CNC
+/// controller). Real hardware backends implement this; the in-memory variants
+/// below let the rest of the stack be exercised without a device attached.
+pub trait Transport {
+    /// Transmit one command frame. Implementations perform the actual I/O (e.g.
+    /// write to a serial port) and surface hardware faults as [`HalError`].
+    fn send(&mut self, frame: &[u8]) -> Result<(), HalError>;
+}
+
+/// Transport that discards frames (no hardware attached).
+pub struct NoopTransport;
+
+impl Transport for NoopTransport {
+    fn send(&mut self, _frame: &[u8]) -> Result<(), HalError> {
+        Ok(())
+    }
+}
+
+/// Transport that buffers frames in memory (tests, logging, replay).
+pub struct BufferTransport {
+    pub frames: Vec<Vec<u8>>,
+}
+
+impl BufferTransport {
+    pub fn new() -> Self {
+        BufferTransport { frames: Vec::new() }
+    }
+}
+
+impl Transport for BufferTransport {
+    fn send(&mut self, frame: &[u8]) -> Result<(), HalError> {
+        self.frames.push(frame.to_vec());
+        Ok(())
+    }
+}
+
+impl Default for BufferTransport {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Encode a single directive into a human-debuggable command frame (CNC/G-code
+/// style). A real backend would translate these into device-specific packets.
+pub fn encode_directive(d: &FabricationDirective) -> Vec<u8> {
+    let s = match d {
+        FabricationDirective::MoveKinematicAxis {
+            axis,
+            position_mm,
+            velocity,
+        } => {
+            let a = match axis {
+                Axis::X => "X",
+                Axis::Y => "Y",
+                Axis::Z => "Z",
+                Axis::A => "A",
+                Axis::B => "B",
+                Axis::C => "C",
+            };
+            format!("MOV {a} {position_mm:.3} {velocity:.3}\n")
+        }
+        FabricationDirective::ExtrudeMaterial {
+            material_id,
+            volume_ul,
+        } => format!("EXT {} {volume_ul:.3}\n", material_id.0),
+        FabricationDirective::ApplyThermalCycle {
+            target_celsius,
+            duration_ms,
+        } => format!("THC {target_celsius:.2} {duration_ms}\n"),
+        FabricationDirective::Halt(reason) => format!("HLT {reason}\n"),
+    };
+    s.into_bytes()
+}
+
+/// Real (CNC / robotic / fluidic) HAL backend.
 ///
-/// Intentionally unimplemented: real hardware integration is deferred to §8 of
-/// the project plan. The trait is satisfied so the compiler and orchestrator can
-/// be exercised end-to-end against the simulated backend.
-pub struct RealHal;
+/// Compiles the directive stream into command frames and transmits them via a
+/// [`Transport`]. The fabricated structure and its verification guarantees are
+/// unchanged; only the execution path differs from the simulated backend. A
+/// `NoopTransport` (or `BufferTransport`) is used when no device is attached; a
+/// real serial/ethernet transport would be wired here (see §8 of the roadmap).
+pub struct RealHal {
+    transport: Box<dyn Transport>,
+}
+
+impl RealHal {
+    pub fn new<T: Transport + 'static>(transport: T) -> Self {
+        RealHal {
+            transport: Box::new(transport),
+        }
+    }
+}
 
 impl Hal for RealHal {
     fn execute(
         &mut self,
-        _directives: &[FabricationDirective],
+        directives: &[FabricationDirective],
     ) -> Result<ExecutionReport, HalError> {
-        Err(HalError::Unimplemented)
+        let mut state = HalState::default();
+        let mut executed = 0usize;
+        for d in directives {
+            self.transport.send(&encode_directive(d))?;
+            match d {
+                FabricationDirective::MoveKinematicAxis {
+                    axis,
+                    position_mm,
+                    velocity,
+                } => {
+                    if !velocity.is_finite() || !position_mm.is_finite() {
+                        return Err(HalError::InvalidDirective);
+                    }
+                    let i = match axis {
+                        Axis::X => 0,
+                        Axis::Y => 1,
+                        Axis::Z => 2,
+                        _ => continue,
+                    };
+                    state.position[i] = *position_mm;
+                    executed += 1;
+                }
+                FabricationDirective::ExtrudeMaterial { volume_ul, .. } => {
+                    if !volume_ul.is_finite() || *volume_ul < 0.0 {
+                        return Err(HalError::InvalidDirective);
+                    }
+                    state.total_extruded_ul += *volume_ul;
+                    executed += 1;
+                }
+                FabricationDirective::ApplyThermalCycle { target_celsius, .. } => {
+                    if !target_celsius.is_finite() {
+                        return Err(HalError::InvalidDirective);
+                    }
+                    if *target_celsius > state.peak_temperature_c {
+                        state.peak_temperature_c = *target_celsius;
+                    }
+                    executed += 1;
+                }
+                FabricationDirective::Halt(_) => {
+                    executed += 1;
+                    break;
+                }
+            }
+        }
+        Ok(ExecutionReport {
+            directives_executed: executed,
+            peak_temperature_c: state.peak_temperature_c,
+            total_extruded_ul: state.total_extruded_ul,
+            final_position: state.position,
+        })
     }
 }

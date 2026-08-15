@@ -5,7 +5,10 @@ pub mod compiler;
 pub mod hal;
 
 pub use compiler::{element_material, Compiler};
-pub use hal::{ExecutionReport, Hal, HalError, HalState, RealHal, SimulatedHal};
+pub use hal::{
+    encode_directive, BufferTransport, ExecutionReport, Hal, HalError, HalState, NoopTransport,
+    RealHal, SimulatedHal, Transport,
+};
 
 /// Compile a verified hypothesis and execute the resulting directive stream on a
 /// HAL backend, returning the execution report.
@@ -65,9 +68,25 @@ mod tests {
     }
 
     #[test]
-    fn real_hal_is_stubbed() {
-        let mut hal = RealHal;
-        let err = hal.execute(&Compiler::new().compile(&sample_hypothesis()));
-        assert_eq!(err, Err(HalError::Unimplemented));
+    fn real_hal_transmits_frames() {
+        let mut hal = RealHal::new(BufferTransport::new());
+        let report = fabricate(&mut hal, &sample_hypothesis()).unwrap();
+        assert!(report.directives_executed > 0);
+        assert!(report.total_extruded_ul > 0.0);
+    }
+
+    #[test]
+    fn encode_directive_emits_frames() {
+        use tpt_aletheia_core::FabricationDirective;
+        let frames = encode_directive(&FabricationDirective::Halt(
+            tpt_aletheia_core::String16::from_str("done"),
+        ));
+        assert_eq!(frames, b"HLT done\n".to_vec());
+        let mov = encode_directive(&FabricationDirective::MoveKinematicAxis {
+            axis: tpt_aletheia_core::Axis::X,
+            position_mm: 1.0,
+            velocity: 2.0,
+        });
+        assert_eq!(mov, b"MOV X 1.000 2.000\n".to_vec());
     }
 }

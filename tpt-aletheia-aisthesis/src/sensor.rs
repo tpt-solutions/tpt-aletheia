@@ -74,3 +74,66 @@ impl Sensor for SimulatedSensor {
         measured
     }
 }
+
+/// A source of raw analog readings for a multichannel ADC. Real hardware (SPI/I2C
+/// ADC, op-amp front-end) implements this; `ConstantAdc` is a stand-in for tests.
+pub trait AdcSource {
+    /// Read one raw sample (in device units) from `channel`.
+    fn read(&mut self, channel: u8) -> Result<f64, SensorError>;
+}
+
+/// Error surfaced by an [`AdcSource`] (e.g. hardware timeout, out-of-range).
+#[derive(Clone, Copy, Debug)]
+pub struct SensorError(pub &'static str);
+
+impl core::fmt::Display for SensorError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "sensor error: {}", self.0)
+    }
+}
+
+impl std::error::Error for SensorError {}
+
+/// Stand-in ADC returning a constant value on every channel (tests / simulation).
+pub struct ConstantAdc(pub f64);
+
+impl AdcSource for ConstantAdc {
+    fn read(&mut self, _channel: u8) -> Result<f64, SensorError> {
+        Ok(self.0)
+    }
+}
+
+/// Default channel → property calibration `(channel, property, scale, offset)`.
+/// A real deployment would replace this with a per-device calibration table.
+const ADC_CALIBRATION: [(u8, PropertyKey, f64, f64); 3] = [
+    (0, PropertyKey::ThermalConductivity, 1.0, 0.0),
+    (1, PropertyKey::Mass, 1.0, 0.0),
+    (2, PropertyKey::TensileStrength, 1.0, 0.0),
+];
+
+/// A sensor backed by a real [`AdcSource`]. Each calibrated channel is read and
+/// mapped (`raw × scale + offset`) into the corresponding physical property,
+/// replacing the simulated ground-truth model used during development.
+pub struct AdcSensor {
+    source: Box<dyn AdcSource>,
+}
+
+impl AdcSensor {
+    pub fn new<S: AdcSource + 'static>(source: S) -> Self {
+        AdcSensor {
+            source: Box::new(source),
+        }
+    }
+}
+
+impl Sensor for AdcSensor {
+    fn measure(&mut self, _hypothesis: &Hypothesis) -> PhysicalManifest {
+        let mut m = PhysicalManifest::new();
+        for (ch, key, scale, offset) in ADC_CALIBRATION.iter() {
+            if let Ok(raw) = self.source.read(*ch) {
+                m.insert(*key, raw * scale + offset);
+            }
+        }
+        m
+    }
+}

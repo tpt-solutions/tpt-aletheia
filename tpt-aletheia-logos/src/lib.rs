@@ -122,20 +122,21 @@ mod tests {
         let mut proven_count = 0;
         for _ in 0..2000 {
             let h = random_hypothesis(&mut rng);
-            if let VerificationStatus::Proven(_) = kernel.verify(&h, &bc) {
+            if let VerificationStatus::Proven(cert) = kernel.verify(&h, &bc) {
                 proven_count += 1;
-                let m: PhysicalManifest = h.topology.predict_manifest();
+                let g = &cert.accepted;
+                let m: PhysicalManifest = g.predict_manifest();
                 assert!(check_sanity(&m).is_ok(), "sanity failed on proven");
                 assert!(
                     check_thermo_energy(&m, &bc).is_ok(),
                     "energy failed on proven"
                 );
                 assert!(
-                    check_thermo_exothermic(&h.topology, &m, &bc).is_ok(),
+                    check_thermo_exothermic(g, &m, &bc).is_ok(),
                     "exothermic failed on proven"
                 );
                 assert!(
-                    check_structural(&h.topology, &m, &bc).is_ok(),
+                    check_structural(g, &m, &bc).is_ok(),
                     "structural failed on proven"
                 );
                 assert!(check_melting(&m, &bc).is_ok(), "melting failed on proven");
