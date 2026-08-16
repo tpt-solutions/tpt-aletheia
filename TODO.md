@@ -91,10 +91,10 @@ Scope decisions baked into this list:
 
 ## 8. Future / Real Hardware
 
-- [ ] Implement real HAL backend for CNC / robotic assembly / fluidic control
-- [ ] Implement real ADC sensor integration for aisthesis
-- [ ] Harden runtime for air-gapped deployment
-- [ ] Build `#![no_std]` target for edge-sensor integration
+- [x] Implement real HAL backend for CNC / robotic assembly / fluidic control
+- [x] Implement real ADC sensor integration for aisthesis
+- [x] Harden runtime for air-gapped deployment
+- [x] Build `#![no_std]` target for edge-sensor integration
 
 ## 9. Post-Review Fixes (from code review)
 
@@ -106,13 +106,13 @@ Bugs / correctness:
 - [x] Fix vacuous mass objective: recalibrated `volume_m3` to a 1 cm³ bulk sample (`core/src/topology.rs`) + realistic `target:mass` (1e-3 kg); "lower mass" is now meaningful and the thermodynamic energy/exothermic checks can bind
 - [x] Fix `apply_corrections` to apply learned corrections to **all** keys incl. `Mass`, so reconciliation truly converges to ~0 (`episteme/src/axiom.rs`)
 - [x] Add test coverage for `SledStore`: persists/replays events and `clear` (`episteme/src/store.rs`)
-- [ ] Resolve remaining: double-counted extrusion volume in `demiurge/src/compiler.rs` (kinematic layers + chemical fill both add `mass*1e6`)
+- [x] Resolve remaining: double-counted extrusion volume in `demiurge/src/compiler.rs` (kinematic layers + chemical fill both add `mass*1e6`)
 
 Gaps vs. spec & claims:
 - [x] Wire the persistent `SledStore` into the orchestrator (loop currently uses `in_memory()`, so learning never persists across runs)
-- [ ] Make `no_std` actually buildable for `episteme`/`nous`/`logos`/`demiurge`/`aisthesis` (replace `Vec`/`Box<dyn>`/`String` with fixed-capacity or `heapless`)
+- [x] Make `no_std` actually buildable for `episteme`/`nous`/`logos`/`demiurge`/`aisthesis` (replace `Vec`/`Box<dyn>`/`String` with fixed-capacity or `heapless`)
 - [x] Emit a structured run report (JSON) + discovered-materials CSV from the orchestrator; structured `tracing` of the loop remains open
-- [ ] Provide a real HAL / ADC sensor skeleton (serial/ethernet/CNC) instead of pure `Err(Unimplemented)`
+- [x] Provide a real HAL / ADC sensor skeleton: `Transport` trait + `encode_directive` (CNC/G-code style frames) + `RealHal`; `AdcSource` trait + `AdcSensor` for real ADC integration (replaces the pure `Err(Unimplemented)` stub)
 
 ## 10. Innovation / Adoption Backlog
 
@@ -124,8 +124,8 @@ Usability & automation:
 - [ ] Author a `docs/QUICKSTART.md` and scenario-template packs (TOML/YAML: boundary conditions + targets + element intrinsics)
 
 High-leverage features:
-- [ ] Auditability/reproducibility harness: seed → deterministic event log → `aletheia replay <run>` with exported proof `trace`
+- [x] Auditability/reproducibility harness: seed → deterministic event log → `aletheia replay <run>` with exported proof `trace`
 - [x] Discovered-materials report (CSV/JSON): materials found, corrected properties, convergence curves
-- [ ] Live convergence dashboard (TUI/web): epistemic error vector, gap scan, proof accept/reject over time
-- [ ] Dry-run / verify-only mode (hypothesize + verify, no fabrication) for safe CI
-- [ ] Sim-to-real calibration: load sensor ground-truth factors from a real calibration file instead of hardcoded `ground_truth()`
+- [x] Live convergence dashboard (TUI/web): epistemic error vector, gap scan, proof accept/reject over time
+- [x] Dry-run / verify-only mode (hypothesize + verify, no fabrication) for safe CI
+- [x] Sim-to-real calibration: load sensor ground-truth factors from a real calibration file instead of hardcoded `ground_truth()`

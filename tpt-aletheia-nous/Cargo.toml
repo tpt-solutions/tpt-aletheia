@@ -2,10 +2,10 @@
 name = "tpt-aletheia-nous"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Generative hypothesis engine for tpt-aletheia: symbolic regression, evolutionary topology search, and constrained random-walk over epistemic gaps."
 readme = "README.md"
-repository.workspace = true
 authors.workspace = true
 categories = ["science", "algorithms", "mathematics"]
 keywords = ["aletheia", "hypothesis", "symbolic-regression", "evolutionary", "topology-search"]
@@ -14,3 +14,7 @@ keywords = ["aletheia", "hypothesis", "symbolic-regression", "evolutionary", "to
 tpt-aletheia-core = { workspace = true }
 tpt-aletheia-episteme = { workspace = true }
 tpt-aletheia-logos = { workspace = true }
+
+[features]
+default = ["std"]
+std = []

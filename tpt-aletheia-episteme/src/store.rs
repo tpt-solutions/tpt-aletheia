@@ -3,20 +3,27 @@
 //! feature (satisfying the "embedded persistent store, not memory-only"
 //! requirement).
 
-use crate::codec;
 use crate::event::{Event, EventId};
+
+#[cfg(feature = "persistent")]
+use crate::codec;
+
+use alloc::boxed::Box;
+use alloc::vec::Vec;
 
 /// Errors raised by event-store operations.
 #[derive(Debug)]
 pub enum StoreError {
+    #[cfg(feature = "std")]
     Io(std::io::Error),
     Decode,
     Backend(&'static str),
 }
 
-impl std::fmt::Display for StoreError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for StoreError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
+            #[cfg(feature = "std")]
             StoreError::Io(e) => write!(f, "io error: {e}"),
             StoreError::Decode => write!(f, "event decode failure"),
             StoreError::Backend(s) => write!(f, "backend error: {s}"),
@@ -24,6 +31,7 @@ impl std::fmt::Display for StoreError {
     }
 }
 
+#[cfg(feature = "std")]
 impl std::error::Error for StoreError {}
 
 /// A durable, append-only event log.
@@ -43,7 +51,7 @@ pub trait EventStore {
 
 /// A non-persistent in-memory event log (used for tests and ephemeral runs).
 pub struct InMemoryStore {
-    log: std::vec::Vec<Event>,
+    log: Vec<Event>,
 }
 
 impl InMemoryStore {

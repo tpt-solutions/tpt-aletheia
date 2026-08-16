@@ -7,6 +7,8 @@ use tpt_aletheia_core::{
     Hypothesis, LatticeGraph, PhysicalManifest, PropertyKey, Uuid, VerificationStatus,
 };
 
+use alloc::vec::Vec;
+
 /// A desired improvement target derived from the axiom set.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Target {
@@ -38,11 +40,11 @@ pub fn manifest_utility(m: &PhysicalManifest) -> f64 {
 /// The live substrate: a fold of the event log.
 #[derive(Clone, Debug)]
 pub struct Hypergraph {
-    pub axioms: std::vec::Vec<PhysicalAxiom>,
+    pub axioms: Vec<PhysicalAxiom>,
     pub corrections: CorrectionStore,
-    pub hypotheses: std::vec::Vec<Hypothesis>,
-    pub experiments: std::vec::Vec<ExperimentalDelta>,
-    pub verifications: std::vec::Vec<(Uuid, VerificationStatus)>,
+    pub hypotheses: Vec<Hypothesis>,
+    pub experiments: Vec<ExperimentalDelta>,
+    pub verifications: Vec<(Uuid, VerificationStatus)>,
 }
 
 impl Default for Hypergraph {
@@ -109,7 +111,7 @@ impl Hypergraph {
     }
 
     /// Hypotheses that have not yet been physically instantiated.
-    pub fn uninstantiated(&self) -> std::vec::Vec<Uuid> {
+    pub fn uninstantiated(&self) -> Vec<Uuid> {
         self.hypotheses
             .iter()
             .filter(|h| !self.experiments.iter().any(|d| d.hypothesis_id == h.id))
@@ -118,8 +120,8 @@ impl Hypergraph {
     }
 
     /// Rank gaps (uninstantiated hypotheses) by descending utility.
-    pub fn identify_gaps(&self) -> std::vec::Vec<Gap> {
-        let mut gaps: std::vec::Vec<Gap> = self
+    pub fn identify_gaps(&self) -> Vec<Gap> {
+        let mut gaps: Vec<Gap> = self
             .hypotheses
             .iter()
             .map(|h| {
@@ -135,14 +137,14 @@ impl Hypergraph {
         gaps.sort_by(|a, b| {
             b.utility
                 .partial_cmp(&a.utility)
-                .unwrap_or(std::cmp::Ordering::Equal)
+                .unwrap_or(core::cmp::Ordering::Equal)
         });
         gaps
     }
 
     /// Derive improvement targets from `target:<prop_label>` axioms; falls back
     /// to a default objective (improve thermal conductivity while lowering mass).
-    pub fn targets(&self) -> std::vec::Vec<Target> {
+    pub fn targets(&self) -> Vec<Target> {
         let mut out = Vec::new();
         for a in &self.axioms {
             let label = a.label.as_str_lossy();

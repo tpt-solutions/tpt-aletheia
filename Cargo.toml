@@ -16,7 +16,6 @@ edition = "2021"
 rust-version = "1.97"
 license = "MIT OR Apache-2.0"
 authors = ["TPT Solutions"]
-repository = "https://example.local/tpt-aletheia"
 description = "tpt-aletheia — an autonomous, closed-loop epistemic engine for scientific discovery and material synthesis."
 readme = "README.md"
 categories = ["science", "embedded", "no-std", "algorithms", "simulation"]

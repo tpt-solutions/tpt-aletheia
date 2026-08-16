@@ -39,5 +39,40 @@ jobs:
       - name: Test
         run: cargo test --workspace --all-targets
 
+      - name: Allocation guard
+        run: cargo test -p tpt-aletheia-episteme --test alloc_guard
+
+      - name: Bench (hot-path timing)
+        run: cargo bench -p tpt-aletheia-episteme
+
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+
+  msrv:
+    name: MSRV (rust ${{ matrix.rust }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rust: ["1.97"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-msrv-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build (pinned MSRV)
+        run: cargo build --workspace --all-targets
+
+      - name: Test (pinned MSRV)
+        run: cargo test --workspace --all-targets

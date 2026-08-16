@@ -2,13 +2,17 @@
 name = "tpt-aletheia-demiurge"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Fabrication compiler for tpt-aletheia: translates verified hypotheses into deterministic hardware directives via a pluggable Hardware Abstraction Layer."
 readme = "README.md"
-repository.workspace = true
 authors.workspace = true
 categories = ["science", "hardware-support", "embedded", "no-std"]
 keywords = ["aletheia", "fabrication", "compiler", "hardware-abstraction", "robotics"]
 
 [dependencies]
 tpt-aletheia-core = { workspace = true }
+
+[features]
+default = ["std"]
+std = []

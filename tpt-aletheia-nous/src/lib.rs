@@ -5,6 +5,11 @@
 //! evolutionary topology search, and constrained random-walk, steering later
 //! searches from `logos` rejection reasons.
 
+#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "std"), no_std)]
+
+extern crate alloc;
+
 pub mod rng;
 pub mod search;
 
@@ -15,6 +20,8 @@ pub use search::{
 
 use tpt_aletheia_core::{Hypothesis, LatticeGraph, RejectionReason};
 use tpt_aletheia_episteme::{Episteme, EventStore, Gap};
+
+pub use alloc::vec::Vec;
 
 /// Default population size for the evolutionary search.
 pub const POP_SIZE: usize = 24;
@@ -34,7 +41,7 @@ impl Nous {
     }
 
     /// Scan the substrate for uninstantiated, high-utility gaps.
-    pub fn scan_gaps<S: EventStore>(&self, epi: &Episteme<S>) -> std::vec::Vec<Gap> {
+    pub fn scan_gaps<S: EventStore>(&self, epi: &Episteme<S>) -> Vec<Gap> {
         epi.identify_gaps()
     }
 
@@ -45,7 +52,7 @@ impl Nous {
         epi: &Episteme<S>,
         n: usize,
         bias: Option<&RejectionReason>,
-    ) -> std::vec::Vec<Hypothesis> {
+    ) -> Vec<Hypothesis> {
         let targets = epi.targets();
         if targets.is_empty() {
             return Vec::new();
@@ -61,13 +68,13 @@ impl Nous {
             bias,
         );
 
-        let mut scored: std::vec::Vec<(f64, LatticeGraph)> = pop
+        let mut scored: Vec<(f64, LatticeGraph)> = pop
             .iter()
             .map(|g| (fitness(epi, g, &targets), *g))
             .collect();
-        scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(core::cmp::Ordering::Equal));
 
-        let mut out: std::vec::Vec<Hypothesis> = Vec::with_capacity(n);
+        let mut out: Vec<Hypothesis> = Vec::with_capacity(n);
         for (_, g) in scored.iter() {
             out.push(to_hypothesis(epi, g));
             if out.len() >= n {
@@ -84,7 +91,7 @@ impl Nous {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
     use tpt_aletheia_core::{LatticeGraph, Uuid};

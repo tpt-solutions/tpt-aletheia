@@ -1,0 +1,55 @@
+# Scenario pack: maximize thermal conductivity at low mass
+#
+# Maps onto:
+#   boundary_conditions.* -> BoundaryConditions
+#                           (orchestrator::default_boundary_conditions)
+#   targets.*             -> PhysicalAxiom material-property targets
+#                           (orchestrator::seed_substrate, key "target:<prop>")
+#   element_intrinsics.*  -> Element::intrinsic() baseline bulk properties
+#                           (tpt-aletheia-core/src/topology.rs)
+#
+# Property keys (camelCase -> PropertyKey::label):
+#   thermal_conductivity, density, tensile_strength, melting_point,
+#   electrical_conductivity, mass (targets only), energy_budget,
+#   max_applicable_force, ambient_temperature (boundary conditions only)
+
+[boundary_conditions]
+energy_budget       = 1.0e12   # J available for synthesis (Thermodynamic rule)
+max_applicable_force = 1.5e8   # N the part must withstand (Structural rule)
+ambient_temperature  = 300.0   # K operating environment
+
+[targets]
+thermal_conductivity = 350.0   # W/m/K — desired figure of merit
+mass                 = 1.0e-3  # kg   — bulk 1 cm^3 sample, kept low
+
+# Baseline per-element bulk properties used by the rule-of-mixtures predictor.
+# Order per element: thermal_conductivity, density, tensile_strength,
+#                    melting_point, electrical_conductivity
+# (units: W/m/K, kg/m^3, Pa, K, S/m)
+[element_intrinsics.Carbon]
+thermal_conductivity = 430.0
+density             = 2260.0
+tensile_strength    = 1.0e10
+melting_point       = 3800.0
+electrical_conductivity = 1.0e5
+
+[element_intrinsics.Silicon]
+thermal_conductivity = 149.0
+density             = 2330.0
+tensile_strength    = 7.0e9
+melting_point       = 1687.0
+electrical_conductivity = 4.3e2
+
+[element_intrinsics.Copper]
+thermal_conductivity = 401.0
+density             = 8960.0
+tensile_strength    = 2.1e8
+melting_point       = 1358.0
+electrical_conductivity = 5.96e7
+
+[element_intrinsics.Boron]
+thermal_conductivity = 27.0
+density             = 2340.0
+tensile_strength    = 1.0e9
+melting_point       = 2349.0
+electrical_conductivity = 1.0e3

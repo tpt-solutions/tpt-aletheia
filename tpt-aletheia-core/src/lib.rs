@@ -3,9 +3,15 @@
 //! This crate is `#![no_std]`-compatible and depends only on `core`. All hot-path
 //! data structures are backed by fixed-capacity arrays so that the epistemic core
 //! can run allocation-free. `std` is only required for convenience APIs.
+//!
+//! The whole stack is `unsafe_code`-free and uses no network transports, so it is
+//! suitable for air-gapped / offline deployment: every dependency (e.g. the
+//! embedded `sled` store) is local, and all learning is captured in the on-disk
+//! event log.
 
 #![no_std]
 #![cfg_attr(docsrs, feature(doc_cfg))]
+#![forbid(unsafe_code)]
 
 #[cfg(feature = "std")]
 extern crate std;

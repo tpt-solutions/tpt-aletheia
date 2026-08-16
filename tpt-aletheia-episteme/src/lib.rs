@@ -2,8 +2,13 @@
 //!
 //! Mutations flow through an append-only event log ([`EventStore`]) and are
 //! folded into a live [`Hypergraph`]. The prediction path (`Hypergraph::predict`)
-//! uses only stack-allocated [`PropertyBag`]s, satisfying the allocation-free
+//! uses only stack-allocated [`PropertyBag`]`s, satisfying the allocation-free
 //! hot-path requirement.
+
+#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "std"), no_std)]
+
+extern crate alloc;
 
 pub mod axiom;
 pub mod codec;
@@ -14,8 +19,11 @@ pub mod store;
 pub use axiom::{AxiomCategory, CorrectionStore, PhysicalAxiom};
 pub use event::{Event, EventId, ExperimentalDelta};
 pub use graph::{manifest_utility, Gap, Hypergraph, Target};
-pub use store::{EventStore, InMemoryStore, SledStore, StoreError};
+pub use store::{EventStore, InMemoryStore, StoreError};
+#[cfg(feature = "persistent")]
+pub use store::SledStore;
 
+use alloc::vec::Vec;
 use tpt_aletheia_core::{
     Element, Hypothesis, LatticeGraph, PhysicalManifest, PropertyKey, Uuid, VerificationStatus,
 };
@@ -100,12 +108,12 @@ impl<S: EventStore> Episteme<S> {
     }
 
     /// List uninstantiated hypotheses ranked by utility (gap scan for `nous`).
-    pub fn identify_gaps(&self) -> std::vec::Vec<Gap> {
+    pub fn identify_gaps(&self) -> Vec<Gap> {
         self.state.identify_gaps()
     }
 
     /// Derive improvement targets from the axiom set.
-    pub fn targets(&self) -> std::vec::Vec<Target> {
+    pub fn targets(&self) -> Vec<Target> {
         self.state.targets()
     }
 
@@ -128,7 +136,7 @@ pub fn open_persistent(path: &str) -> Result<Episteme<SledStore>, StoreError> {
     Episteme::new(SledStore::open(path)?)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
     use tpt_aletheia_core::{

@@ -2,18 +2,23 @@
 name = "tpt-aletheia-episteme"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Zero-allocation-hot-path knowledge substrate for tpt-aletheia: an event-sourced hypergraph of physical axioms, hypotheses, and experiments."
 readme = "README.md"
-repository.workspace = true
 authors.workspace = true
 categories = ["science", "data-structures", "algorithms", "no-std"]
 keywords = ["aletheia", "epistemic", "knowledge-graph", "event-sourcing", "hypergraph"]
 
 [features]
-default = ["persistent"]
-persistent = ["dep:sled"]
+default = ["std", "persistent"]
+std = []
+persistent = ["std", "dep:sled"]
 
 [dependencies]
 tpt-aletheia-core = { workspace = true }
 sled = { version = "0.34", optional = true }
+
+[[bench]]
+name = "hotpath"
+harness = false

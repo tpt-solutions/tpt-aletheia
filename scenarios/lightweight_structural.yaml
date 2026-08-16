@@ -1,0 +1,53 @@
+# Scenario pack: lightweight load-bearing structure
+#
+# Maps onto:
+#   boundary_conditions.* -> BoundaryConditions
+#                           (orchestrator::default_boundary_conditions)
+#   targets.*             -> PhysicalAxiom material-property targets
+#                           (orchestrator::seed_substrate, key "target:<prop>")
+#   element_intrinsics.*  -> Element::intrinsic() baseline bulk properties
+#                           (tpt-aletheia-core/src/topology.rs)
+#
+# Property keys (camelCase -> PropertyKey::label):
+#   thermal_conductivity, density, tensile_strength, melting_point,
+#   electrical_conductivity, mass (targets only), energy_budget,
+#   max_applicable_force, ambient_temperature (boundary conditions only)
+
+boundary_conditions:
+  energy_budget: 1.0e12        # J available for synthesis (Thermodynamic rule)
+  max_applicable_force: 1.5e8  # N the part must withstand (Structural rule)
+  ambient_temperature: 300.0   # K operating environment
+
+targets:
+  tensile_strength: 5.0e8      # Pa — primary figure of merit
+  mass: 1.0e-3                 # kg — bulk 1 cm^3 sample, kept low
+
+# Baseline per-element bulk properties used by the rule-of-mixtures predictor.
+# Order per element: thermal_conductivity, density, tensile_strength,
+#                    melting_point, electrical_conductivity
+# (units: W/m/K, kg/m^3, Pa, K, S/m)
+element_intrinsics:
+  Titanium:
+    thermal_conductivity: 21.9
+    density: 4506.0
+    tensile_strength: 4.3e8
+    melting_point: 1941.0
+    electrical_conductivity: 2.4e6
+  Aluminium:
+    thermal_conductivity: 237.0
+    density: 2700.0
+    tensile_strength: 9.0e7
+    melting_point: 933.0
+    electrical_conductivity: 3.5e7
+  Iron:
+    thermal_conductivity: 80.4
+    density: 7874.0
+    tensile_strength: 5.0e8
+    melting_point: 1811.0
+    electrical_conductivity: 1.0e7
+  Boron:
+    thermal_conductivity: 27.0
+    density: 2340.0
+    tensile_strength: 1.0e9
+    melting_point: 2349.0
+    electrical_conductivity: 1.0e3

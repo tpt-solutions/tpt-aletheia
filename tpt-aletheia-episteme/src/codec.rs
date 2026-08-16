@@ -11,6 +11,8 @@ use tpt_aletheia_core::{
     VerificationStatus,
 };
 
+use alloc::vec::Vec;
+
 fn put_u16(buf: &mut Vec<u8>, v: u16) {
     buf.extend_from_slice(&v.to_le_bytes());
 }

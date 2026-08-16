@@ -2,10 +2,10 @@
 name = "tpt-aletheia-aisthesis"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Telemetry ingestion and epistemic reconciliation for tpt-aletheia: sensor polling, epistemic error-vector computation, and physics axiom rewriting."
 readme = "README.md"
-repository.workspace = true
 authors.workspace = true
 categories = ["science", "hardware-support", "embedded", "no-std"]
 keywords = ["aletheia", "telemetry", "sensors", "reconciliation", "error-vector"]
@@ -13,3 +13,7 @@ keywords = ["aletheia", "telemetry", "sensors", "reconciliation", "error-vector"
 [dependencies]
 tpt-aletheia-core = { workspace = true }
 tpt-aletheia-episteme = { workspace = true }
+
+[features]
+default = ["std"]
+std = []

@@ -2,6 +2,9 @@
 //! verification kernel. No external SMT solver; verification is a bounded,
 //! rule-based proof search.
 
+#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "std"), no_std)]
+
 pub mod hash;
 pub mod kernel;
 pub mod rules;
@@ -43,7 +46,7 @@ impl ProvablePhysicalLaw for Hypothesis {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
     use crate::rules::{

@@ -1,6 +1,27 @@
-//! Hardware Abstraction Layer: trait plus simulated and stub-real backends.
+//! Hardware Abstraction Layer: trait plus simulated and real backends.
+//!
+//! The simulated backend drives an in-memory kinematic/thermal model; the real
+//! backends (`RealHal` plus a [`Transport`]) translate the verified directive
+//! stream into device-specific command frames for CNC mills, robotic arms, and
+//! fluidic synthesis controllers (see §8 of the roadmap).
 
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::vec::Vec;
 use tpt_aletheia_core::{Axis, FabricationDirective};
+
+/// How a [`FabricationDirective`] is rendered into a device command frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrameCodec {
+    /// Human-debuggable `MOV`/`EXT`/`THC`/`HLT` frames (default, protocol-agnostic).
+    Debug,
+    /// RS-274 G-code for a CNC mill / 3D extruder (linear moves + extrusion + temp).
+    Gcode,
+    /// JSON-ish line frames for a 6-DOF robotic assembly arm.
+    Robot,
+    /// Pump/valve command frames for a fluidic chemical-synthesis controller.
+    Fluidic,
+}
 
 /// Errors surfaced by a HAL backend.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -171,24 +192,88 @@ impl Default for BufferTransport {
     }
 }
 
+/// Transport that writes each frame to a file (e.g. a ``.gcode``/``.nc`` part
+/// program, a ``.jsonl`` arm program, or a ``.ctl`` fluidic script) for later
+/// upload to real hardware. Streaming write so arbitrarily long programs fit in
+/// bounded memory. (`std` only — requires an OS filesystem.)
+#[cfg(feature = "std")]
+pub struct FileTransport {
+    file: std::fs::File,
+}
+
+#[cfg(feature = "std")]
+impl FileTransport {
+    /// Open (create/truncate) `path` for writing command frames.
+    pub fn create(path: &str) -> std::io::Result<Self> {
+        Ok(FileTransport {
+            file: std::fs::File::create(path)?,
+        })
+    }
+}
+
+#[cfg(feature = "std")]
+impl Transport for FileTransport {
+    fn send(&mut self, frame: &[u8]) -> Result<(), HalError> {
+        use std::io::Write;
+        self.file
+            .write_all(frame)
+            .map_err(|_| HalError::HardwareFault)
+    }
+}
+
+/// Transport that streams frames to stdout (useful for piping a generated program
+/// directly to a device or a simulator). (`std` only.)
+#[cfg(feature = "std")]
+pub struct StdoutTransport;
+
+#[cfg(feature = "std")]
+impl Transport for StdoutTransport {
+    fn send(&mut self, frame: &[u8]) -> Result<(), HalError> {
+        use std::io::Write;
+        std::io::stdout()
+            .write_all(frame)
+            .map_err(|_| HalError::HardwareFault)
+    }
+}
+
 /// Encode a single directive into a human-debuggable command frame (CNC/G-code
 /// style). A real backend would translate these into device-specific packets.
 pub fn encode_directive(d: &FabricationDirective) -> Vec<u8> {
+    encode_with(FrameCodec::Debug, d)
+}
+
+/// Render one directive into a device command frame for the given [`FrameCodec`].
+pub fn encode_with(codec: FrameCodec, d: &FabricationDirective) -> Vec<u8> {
+    match codec {
+        FrameCodec::Debug => encode_debug(d),
+        FrameCodec::Gcode => encode_gcode(d),
+        FrameCodec::Robot => encode_robot(d),
+        FrameCodec::Fluidic => encode_fluidic(d),
+    }
+}
+
+fn axis_letter(axis: Axis) -> &'static str {
+    match axis {
+        Axis::X => "X",
+        Axis::Y => "Y",
+        Axis::Z => "Z",
+        Axis::A => "A",
+        Axis::B => "B",
+        Axis::C => "C",
+    }
+}
+
+fn encode_debug(d: &FabricationDirective) -> Vec<u8> {
     let s = match d {
         FabricationDirective::MoveKinematicAxis {
             axis,
             position_mm,
             velocity,
         } => {
-            let a = match axis {
-                Axis::X => "X",
-                Axis::Y => "Y",
-                Axis::Z => "Z",
-                Axis::A => "A",
-                Axis::B => "B",
-                Axis::C => "C",
-            };
-            format!("MOV {a} {position_mm:.3} {velocity:.3}\n")
+            format!(
+                "MOV {} {position_mm:.3} {velocity:.3}\n",
+                axis_letter(*axis)
+            )
         }
         FabricationDirective::ExtrudeMaterial {
             material_id,
@@ -203,21 +288,110 @@ pub fn encode_directive(d: &FabricationDirective) -> Vec<u8> {
     s.into_bytes()
 }
 
+/// RS-274 G-code (CNC mill / extruder): linear moves `G1`, extrusion on `E`,
+/// hotend temperature on `M104 S`, program stop on `M0`.
+fn encode_gcode(d: &FabricationDirective) -> Vec<u8> {
+    let s = match d {
+        FabricationDirective::MoveKinematicAxis {
+            axis,
+            position_mm,
+            velocity,
+        } => {
+            let f = (velocity * 60.0) as i64; // mm/min from mm/s
+            format!("G1 {}{position_mm:.3} F{f}\n", axis_letter(*axis))
+        }
+        FabricationDirective::ExtrudeMaterial {
+            material_id,
+            volume_ul,
+        } => format!("G1 E{volume_ul:.3} ; material {}\n", material_id.0),
+        FabricationDirective::ApplyThermalCycle {
+            target_celsius,
+            duration_ms: _,
+        } => format!("M104 S{target_celsius:.1}\n"),
+        FabricationDirective::Halt(reason) => format!("M0 ; {reason}\n"),
+    };
+    s.into_bytes()
+}
+
+/// 6-DOF robotic arm frames: one JSON object per line, mapping the directive to a
+/// named joint action with its payload.
+fn encode_robot(d: &FabricationDirective) -> Vec<u8> {
+    let s = match d {
+        FabricationDirective::MoveKinematicAxis {
+            axis,
+            position_mm,
+            velocity,
+        } => format!(
+            "{{\"op\":\"move\",\"joint\":\"{}\",\"pos_mm\":{position_mm:.3},\"vel\":{velocity:.3}}}\n",
+            axis_letter(*axis)
+        ),
+        FabricationDirective::ExtrudeMaterial {
+            material_id,
+            volume_ul,
+        } => format!(
+            "{{\"op\":\"dispense\",\"material\":{},\"volume_ul\":{volume_ul:.3}}}\n",
+            material_id.0
+        ),
+        FabricationDirective::ApplyThermalCycle {
+            target_celsius,
+            duration_ms,
+        } => format!(
+            "{{\"op\":\"thermal\",\"target_c\":{target_celsius:.2},\"dur_ms\":{duration_ms}}}\n"
+        ),
+        FabricationDirective::Halt(reason) => format!("{{\"op\":\"halt\",\"reason\":\"{reason}\"}}\n"),
+    };
+    s.into_bytes()
+}
+
+/// Fluidic synthesis controller: pump/valve commands keyed by material channel.
+fn encode_fluidic(d: &FabricationDirective) -> Vec<u8> {
+    let s = match d {
+        FabricationDirective::MoveKinematicAxis {
+            axis,
+            position_mm,
+            velocity: _,
+        } => format!("STAGE {} {position_mm:.3}\n", axis_letter(*axis)),
+        FabricationDirective::ExtrudeMaterial {
+            material_id,
+            volume_ul,
+        } => format!("PUMP {} {volume_ul:.3}\n", material_id.0),
+        FabricationDirective::ApplyThermalCycle {
+            target_celsius,
+            duration_ms,
+        } => format!("THERM {target_celsius:.2} {duration_ms}\n"),
+        FabricationDirective::Halt(reason) => format!("STOP {reason}\n"),
+    };
+    s.into_bytes()
+}
+
 /// Real (CNC / robotic / fluidic) HAL backend.
 ///
-/// Compiles the directive stream into command frames and transmits them via a
-/// [`Transport`]. The fabricated structure and its verification guarantees are
-/// unchanged; only the execution path differs from the simulated backend. A
-/// `NoopTransport` (or `BufferTransport`) is used when no device is attached; a
-/// real serial/ethernet transport would be wired here (see §8 of the roadmap).
+/// Compiles the directive stream into device-specific command frames (selected by
+/// [`FrameCodec`]) and transmits them via a [`Transport`]. The fabricated
+/// structure and its verification guarantees are unchanged; only the execution
+/// path differs from the simulated backend. A `NoopTransport` / `BufferTransport`
+/// is used when no device is attached; a real serial/ethernet [`Transport`] is
+/// wired here for deployment (see §8 of the roadmap).
 pub struct RealHal {
     transport: Box<dyn Transport>,
+    codec: FrameCodec,
 }
 
 impl RealHal {
     pub fn new<T: Transport + 'static>(transport: T) -> Self {
         RealHal {
             transport: Box::new(transport),
+            codec: FrameCodec::Debug,
+        }
+    }
+
+    /// Construct with an explicit frame codec (e.g. [`FrameCodec::Gcode`] for a
+    /// CNC mill, [`FrameCodec::Robot`] for a 6-DOF arm, [`FrameCodec::Fluidic`]
+    /// for a synthesis controller).
+    pub fn with_codec<T: Transport + 'static>(transport: T, codec: FrameCodec) -> Self {
+        RealHal {
+            transport: Box::new(transport),
+            codec,
         }
     }
 }
@@ -230,7 +404,7 @@ impl Hal for RealHal {
         let mut state = HalState::default();
         let mut executed = 0usize;
         for d in directives {
-            self.transport.send(&encode_directive(d))?;
+            self.transport.send(&encode_with(self.codec, d))?;
             match d {
                 FabricationDirective::MoveKinematicAxis {
                     axis,

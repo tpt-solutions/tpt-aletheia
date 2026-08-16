@@ -2,10 +2,10 @@
 name = "tpt-aletheia-orchestrator"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Orchestration binary and loop driver for tpt-aletheia: episteme → nous → logos → demiurge → aisthesis, closed into a single continuous loop."
 readme = "README.md"
-repository.workspace = true
 authors.workspace = true
 categories = ["science", "command-line-utilities", "simulation", "embedded"]
 keywords = ["aletheia", "orchestration", "closed-loop", "scientific-discovery", "autonomous"]

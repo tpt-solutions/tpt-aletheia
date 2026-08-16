@@ -7,6 +7,8 @@ use tpt_aletheia_core::{
 };
 use tpt_aletheia_episteme::{Episteme, EventStore, Target};
 
+use alloc::vec::Vec;
+
 use crate::rng::Rng;
 
 /// Fitness of a candidate lattice relative to the desired targets. Higher is
@@ -170,8 +172,8 @@ pub fn evolutionary_search<S: EventStore>(
     pop_size: usize,
     generations: usize,
     bias: Option<&RejectionReason>,
-) -> std::vec::Vec<LatticeGraph> {
-    let mut pop: std::vec::Vec<LatticeGraph> = (0..pop_size)
+) -> Vec<LatticeGraph> {
+    let mut pop: Vec<LatticeGraph> = (0..pop_size)
         .map(|i| {
             if i == 0 {
                 *base
@@ -183,14 +185,14 @@ pub fn evolutionary_search<S: EventStore>(
 
     for _ in 0..generations {
         // Rank by fitness.
-        let mut ranked: std::vec::Vec<(f64, usize)> = pop
+        let mut ranked: Vec<(f64, usize)> = pop
             .iter()
             .enumerate()
             .map(|(i, g)| (fitness(epi, g, targets), i))
             .collect();
-        ranked.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+        ranked.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(core::cmp::Ordering::Equal));
 
-        let mut next = std::vec::Vec::with_capacity(pop_size);
+        let mut next = Vec::with_capacity(pop_size);
         // Elitism: keep the best two.
         next.push(pop[ranked[0].1]);
         if pop_size > 1 {

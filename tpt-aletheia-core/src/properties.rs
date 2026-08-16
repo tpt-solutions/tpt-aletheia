@@ -100,6 +100,13 @@ impl PropertyKey {
             Self::AmbientTemperature => "ambient_temperature",
         }
     }
+
+    /// Recover a key from its [`label`](Self::label). Inverse of `label`; returns
+    /// `None` for an unknown label.
+    pub fn from_label(s: &str) -> Option<Self> {
+        let s = s.trim();
+        Self::all().into_iter().find(|k| k.label() == s)
+    }
 }
 
 /// A fixed-capacity map from [`PropertyKey`] to scalar value.

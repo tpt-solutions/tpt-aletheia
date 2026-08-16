@@ -1,0 +1,18 @@
+# Cargo configuration for tpt-aletheia.
+#
+# Edge-sensor deployment (TODO §8.4): the five library crates
+# (episteme, logos, nous, demiurge, aisthesis) are `#![no_std]`-capable and build
+# with `--no-default-features` (they rely only on `core` + `alloc`). To target a
+# bare-metal edge microcontroller, install the target and provide a global
+# allocator + panic handler in the final binary:
+#
+#   rustup target add thumbv7em-none-eabi
+#   cargo build-edge            # alias below
+#
+# The `edge` libraries use only `alloc` collections (Vec / Box), so the deploying
+# binary must supply a `#[global_allocator]` (e.g. `embedded-alloc`) and a
+# `#[panic_handler]`. No `std`, no network transports, no heap-by-default.
+
+[alias]
+# Build the no_std library stack for an ARM Cortex-M4F edge sensor node.
+build-edge = "build --no-default-features --target thumbv7em-none-eabi"
