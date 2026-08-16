@@ -19,9 +19,9 @@ pub mod store;
 pub use axiom::{AxiomCategory, CorrectionStore, PhysicalAxiom};
 pub use event::{Event, EventId, ExperimentalDelta};
 pub use graph::{manifest_utility, Gap, Hypergraph, Target};
-pub use store::{EventStore, InMemoryStore, StoreError};
 #[cfg(feature = "persistent")]
 pub use store::SledStore;
+pub use store::{EventStore, InMemoryStore, StoreError};
 
 use alloc::vec::Vec;
 use tpt_aletheia_core::{

@@ -119,9 +119,9 @@ Gaps vs. spec & claims:
 Usability & automation:
 - [x] Add a `clap` CLI to the orchestrator (iterations / seed / epsilon / persistent path) instead of hardcoded `run_loop(12, seed)`
 - [x] Add per-crate examples & templates (lattice predict, custom HAL, custom sensor, hypothesis generation, persistence replay)
-- [ ] Pin `rust-version` (MSRV) and add `cargo bench` + allocation guard to CI; add Dependabot/renovate
-- [ ] Reconcile README license (dual MIT/Apache-2.0) and remove `example.local` placeholder repository URL
-- [ ] Author a `docs/QUICKSTART.md` and scenario-template packs (TOML/YAML: boundary conditions + targets + element intrinsics)
+- [x] Pin `rust-version` (MSRV) and add `cargo bench` + allocation guard to CI; add Dependabot/renovate
+- [x] Reconcile README license (dual MIT/Apache-2.0) and remove `example.local` placeholder repository URL
+- [x] Author a `docs/QUICKSTART.md` and scenario-template packs (TOML/YAML: boundary conditions + targets + element intrinsics)
 
 High-leverage features:
 - [x] Auditability/reproducibility harness: seed → deterministic event log → `aletheia replay <run>` with exported proof `trace`

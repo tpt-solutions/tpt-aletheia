@@ -106,7 +106,8 @@ mod tests {
         let path = std::env::temp_dir().join("aletheia_test_part.nc");
         let p = path.to_string_lossy().to_string();
         {
-            let mut hal = RealHal::with_codec(FileTransport::create(&p).unwrap(), FrameCodec::Gcode);
+            let mut hal =
+                RealHal::with_codec(FileTransport::create(&p).unwrap(), FrameCodec::Gcode);
             let report = fabricate(&mut hal, &sample_hypothesis()).unwrap();
             assert!(report.directives_executed > 0);
         }

@@ -78,11 +78,7 @@ impl Compiler {
     /// the predicted melting point. The majority/primary element is deposited by the
     /// kinematic scaffold in `compile`, so it is excluded here to avoid double
     /// counting the bulk mass.
-    pub fn compile_chemical(
-        &self,
-        h: &Hypothesis,
-        primary: Element,
-    ) -> Vec<FabricationDirective> {
+    pub fn compile_chemical(&self, h: &Hypothesis, primary: Element) -> Vec<FabricationDirective> {
         let mut dirs = Vec::new();
         let mass = h
             .expected_properties

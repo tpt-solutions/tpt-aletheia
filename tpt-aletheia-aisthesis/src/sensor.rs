@@ -170,9 +170,7 @@ impl SimulatedSensor {
 
     /// Build a simulated sensor from a loaded [`Calibration`] (sim-to-real).
     pub fn with_calibration(cal: Calibration) -> Self {
-        SimulatedSensor {
-            truth: cal.factors,
-        }
+        SimulatedSensor { truth: cal.factors }
     }
 }
 

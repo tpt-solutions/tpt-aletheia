@@ -4,9 +4,7 @@
 #![forbid(unsafe_code)]
 
 use std::vec::Vec;
-use tpt_aletheia_aisthesis::{
-    reconcile, Calibration, Sensor, SimulatedSensor, DEFAULT_EPSILON,
-};
+use tpt_aletheia_aisthesis::{reconcile, Calibration, Sensor, SimulatedSensor, DEFAULT_EPSILON};
 use tpt_aletheia_core::{BoundaryConditions, PropertyKey, RejectionReason, VerificationStatus};
 use tpt_aletheia_demiurge::{Compiler, Hal, SimulatedHal};
 use tpt_aletheia_episteme::{in_memory, AxiomCategory, Episteme, EventStore, PhysicalAxiom};
@@ -30,11 +28,7 @@ pub fn sparkline(deltas: &[f64]) -> String {
     } else {
         deltas
     };
-    let max = window
-        .iter()
-        .cloned()
-        .fold(0.0f64, f64::max)
-        .max(1e-9);
+    let max = window.iter().cloned().fold(0.0f64, f64::max).max(1e-9);
     let mut out = String::with_capacity(WIDTH + 2);
     out.push('[');
     for &d in window {
@@ -126,7 +120,15 @@ pub fn run_loop(
     iterations: u32,
     seed: u64,
 ) -> Result<RunReport, tpt_aletheia_episteme::StoreError> {
-    run_loop_on(in_memory()?, iterations, seed, DEFAULT_EPSILON, false, None, false)
+    run_loop_on(
+        in_memory()?,
+        iterations,
+        seed,
+        DEFAULT_EPSILON,
+        false,
+        None,
+        false,
+    )
 }
 
 /// Run the closed Aletheia Loop on an existing substrate for `iterations`.
@@ -234,19 +236,19 @@ pub fn run_loop_on<S: EventStore>(
                                 ev.delta
                             );
                         }
-                    report.experiments_log.push(ExperimentRow {
-                        iteration: iter,
-                        composition,
-                        kind: format!("{:?}", h.topology.kind),
-                        repetitions: format!("{rx}x{ry}x{rz}"),
-                        thermal_k_theory: theory_k,
-                        thermal_k_measured: measured_k,
-                        mass_theory: theory_mass,
-                        mass_measured: measured_mass,
-                        delta: ev.delta,
-                        proof_hash: cert.hash.0,
-                        trace: cert.trace().to_vec(),
-                    });
+                        report.experiments_log.push(ExperimentRow {
+                            iteration: iter,
+                            composition,
+                            kind: format!("{:?}", h.topology.kind),
+                            repetitions: format!("{rx}x{ry}x{rz}"),
+                            thermal_k_theory: theory_k,
+                            thermal_k_measured: measured_k,
+                            mass_theory: theory_mass,
+                            mass_measured: measured_mass,
+                            delta: ev.delta,
+                            proof_hash: cert.hash.0,
+                            trace: cert.trace().to_vec(),
+                        });
                     } else {
                         println!(
                             "[loop] iter {iter}: PROVEN (dry-run, no fabrication) {:?}",
@@ -391,7 +393,10 @@ pub fn export_proof_trace<S: EventStore>(epi: &Episteme<S>) -> String {
             }
             first = false;
             s.push_str("  {\n");
-            s.push_str(&format!("    \"hypothesis_id\": \"{:?}\",\n", d.hypothesis_id));
+            s.push_str(&format!(
+                "    \"hypothesis_id\": \"{:?}\",\n",
+                d.hypothesis_id
+            ));
             s.push_str(&format!("    \"proof_hash\": {},\n", cert.hash.0));
             s.push_str(&format!("    \"trace\": {:?}\n", cert.trace().to_vec()));
             s.push_str("  }");
@@ -430,7 +435,11 @@ pub fn replay_report<S: EventStore>(epi: &Episteme<S>) -> RunReport {
                     .collect::<Vec<_>>()
                     .join("-");
                 let r = h.topology.repetitions;
-                (comp, format!("{:?}", h.topology.kind), format!("{:?}x{:?}x{:?}", r.0, r.1, r.2))
+                (
+                    comp,
+                    format!("{:?}", h.topology.kind),
+                    format!("{:?}x{:?}x{:?}", r.0, r.1, r.2),
+                )
             }
             None => (String::new(), String::new(), String::new()),
         };
@@ -445,8 +454,14 @@ pub fn replay_report<S: EventStore>(epi: &Episteme<S>) -> RunReport {
             })
             .unwrap_or((0, Vec::new()));
 
-        let theory_k = d.expected.get(PropertyKey::ThermalConductivity).unwrap_or(0.0);
-        let measured_k = d.measured.get(PropertyKey::ThermalConductivity).unwrap_or(0.0);
+        let theory_k = d
+            .expected
+            .get(PropertyKey::ThermalConductivity)
+            .unwrap_or(0.0);
+        let measured_k = d
+            .measured
+            .get(PropertyKey::ThermalConductivity)
+            .unwrap_or(0.0);
         let theory_mass = d.expected.get(PropertyKey::Mass).unwrap_or(0.0);
         let measured_mass = d.measured.get(PropertyKey::Mass).unwrap_or(0.0);
 

@@ -49,7 +49,5 @@ fn main() {
     let elapsed = start.elapsed();
     let ns_per = elapsed.as_nanos() as f64 / iterations as f64;
 
-    println!(
-        "predict x {iterations}: {ns_per:.1} ns/call (acc={acc:.3e}, total={elapsed:?})"
-    );
+    println!("predict x {iterations}: {ns_per:.1} ns/call (acc={acc:.3e}, total={elapsed:?})");
 }

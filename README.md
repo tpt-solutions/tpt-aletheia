@@ -143,7 +143,13 @@ sensor integration, air-gapped hardening, and a `#![no_std]` edge-sensor target.
 
 ## License
 
-Licensed under either of MIT or Apache-2.0 at your option. See individual crate
-manifests for details.
+Licensed under either of **MIT** or **Apache-2.0**, at your option.
+
+- MIT: see [`LICENSE-MIT`](LICENSE-MIT)
+- Apache-2.0: see [`LICENSE-APACHE-2.0`](LICENSE-APACHE-2.0)
+
+Every crate manifest declares `license = "MIT OR Apache-2.0"` (SPDX), inhereted
+from the workspace `package` metadata. Unless you explicitly state otherwise, any
+contribution you submit is understood to be dual-licensed under these terms.
 
 Maintained by the *tpt-aletheia contributors*.

@@ -13,12 +13,12 @@ pub mod reconcile;
 pub mod sensor;
 
 pub use reconcile::{error_vector, poll, reconcile, DEFAULT_EPSILON};
+#[cfg(feature = "std")]
+pub use sensor::FileAdc;
 pub use sensor::{
     AdcSensor, AdcSource, Calibration, ConstantAdc, Sensor, SensorError, SensorKind,
     SimulatedSensor,
 };
-#[cfg(feature = "std")]
-pub use sensor::FileAdc;
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
